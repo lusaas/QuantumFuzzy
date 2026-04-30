@@ -1,0 +1,8 @@
+predictive:
+  enabled: true
+  experiment_name: qf_bench_v2
+  episodes: 1000
+  rounds_per_episode: 50
+  self_play_episodes: 120
+  self_play_rounds: 50
+  benchmark_module: src.pipeline.run_benchmark

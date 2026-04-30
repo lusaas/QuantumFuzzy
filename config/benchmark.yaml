@@ -1,0 +1,19 @@
+benchmark:
+  classifiers:
+    - logistic_regression
+    - random_forest
+    - gradient_boosting
+  classifier_source_strategy: quantum_fuzzy
+  test_size: 0.2
+  validation_size: 0.2
+  classifier_random_state: 42
+  split_by_episode: true
+  self_play_seed_offset: 1000
+  sensitivity:
+    epsilons: [0.02, 0.05, 0.1, 0.15]
+    samples: 120
+  robustness_seeds: [42, 99, 202]
+  coupling_ablation:
+    enabled: true
+  plots:
+    dpi: 160

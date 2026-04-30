@@ -1,0 +1,4 @@
+strategy,cooperation_rate,mean_average_payoff,strategy_changes,stabilization_time,persistent_conflict_frequency
+classical_fuzzy,0.45833333333333337,2.2083333333333335,2.625,6.0,0.25
+quantum_fuzzy,0.7083333333333334,2.5833333333333335,1.625,5.75,0.12499999999999999
+quantum_fuzzy_classifier,0.9583333333333333,2.9583333333333335,0.375,5.25,0.0

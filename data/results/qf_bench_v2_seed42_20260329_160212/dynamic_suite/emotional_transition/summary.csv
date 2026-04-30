@@ -1,0 +1,7 @@
+scenario,strategy,transition_direction,episode_id,transition_point,transition_smoothness,ambiguous_zone_width,regime_dwell_time,stability_before_transition,stability_after_transition,hysteresis_index
+emotional_transition,classical_fuzzy,forward,49.5,17.18,0.9605917897875647,0.6204,5.15,0.3150533913398005,0.19349185295233615,-16.8
+emotional_transition,classical_fuzzy,reverse,49.5,0.38,0.9609759975140248,0.64,5.17,0.17,0.23809308872485166,-16.8
+emotional_transition,quantum_fuzzy,forward,49.5,41.7,0.9529950969208066,0.201,7.95,0.5647450690099468,0.2701660025674247,-34.800000000000004
+emotional_transition,quantum_fuzzy,reverse,49.5,6.9,0.9486263048802879,0.2872,6.77,0.20730744810744808,0.4572106194505283,-34.800000000000004
+emotional_transition,quantum_fuzzy_classifier,forward,49.5,41.25,0.955903036742211,0.1802,7.53,0.5624130347622537,0.27573121181559473,-37.61
+emotional_transition,quantum_fuzzy_classifier,reverse,49.5,3.64,0.9495958370990025,0.2888,7.19,0.19108694083694083,0.47285202923265707,-37.61

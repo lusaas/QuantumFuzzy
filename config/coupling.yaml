@@ -1,0 +1,8 @@
+coupling:
+  default_strength: 0.45
+  levels:
+    zero: 0.0
+    low: 0.2
+    medium: 0.45
+    high: 0.75
+  compare_uncoupled_quantum: true

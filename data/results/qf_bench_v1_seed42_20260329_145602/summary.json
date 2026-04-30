@@ -1,0 +1,12 @@
+{
+  "run_dir": "data/results/qf_bench_v1_seed42_20260329_145602",
+  "seed": 42,
+  "predictive_metrics_path": "data/results/qf_bench_v1_seed42_20260329_145602/results/predictive_metrics.csv",
+  "predictive_metrics_by_source_path": "data/results/qf_bench_v1_seed42_20260329_145602/results/predictive_metrics_by_source.csv",
+  "behavior_summary_path": "data/results/qf_bench_v1_seed42_20260329_145602/results/behavior_summary.csv",
+  "sensitivity_metrics_path": "data/results/qf_bench_v1_seed42_20260329_145602/results/sensitivity_metrics.csv",
+  "cost_metrics_path": "data/results/qf_bench_v1_seed42_20260329_145602/results/cost_metrics.csv",
+  "best_classifier": "gradient_boosting",
+  "round_level_rows": 300000,
+  "episode_level_rows": 6000
+}

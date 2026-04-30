@@ -1,0 +1,4 @@
+evaluation_dataset,strategy,fisher_separability
+quantum_fuzzy_generated,classical_fuzzy,6.856730723967947e-05
+quantum_fuzzy_generated,quantum_fuzzy,0.0030344577268108302
+quantum_fuzzy_uncoupled_generated,quantum_fuzzy_uncoupled,0.13824097398507526

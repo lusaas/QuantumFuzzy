@@ -1,0 +1,4 @@
+scenario,strategy,episode_id,cooperation_rate,mutual_cooperation_rate,mean_average_payoff,conflict_persistence,strategy_switching_rate,synchronization_rate,alignment_persistence,relational_stability_index
+relational_shocks,classical_fuzzy,49.5,0.3439,0.1282,1.9035,0.4404,0.42683673469387756,0.5686,0.1264,0.4135726530612245
+relational_shocks,quantum_fuzzy,49.5,0.6925,0.5154,2.5620999999999996,0.13040000000000002,0.32581632653061227,0.6457999999999999,0.16820000000000002,0.6505967346938776
+relational_shocks,quantum_fuzzy_classifier,49.5,0.639,0.4636,2.4534000000000002,0.1856,0.3358163265306123,0.6492,0.1534,0.6202767346938776

@@ -1,0 +1,5 @@
+transition:
+  default_rounds: 50
+  detect_smoothing_window: 5
+  ambiguous_band: [0.40, 0.60]
+  hysteresis_rounds: 60

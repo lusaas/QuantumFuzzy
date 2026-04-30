@@ -1,0 +1,333 @@
+experiment:
+  name: qf_bench_v1
+  seed: 42
+  output_root: data/results
+  save_parquet: true
+simulation:
+  episodes: 1000
+  rounds_per_episode: 50
+  self_play_episodes: 120
+  self_play_rounds: 50
+  initial_state_bounds:
+    trust:
+    - 0.25
+    - 0.85
+    stress:
+    - 0.15
+    - 0.75
+    empathy:
+    - 0.25
+    - 0.85
+    frustration:
+    - 0.1
+    - 0.65
+  emotion_update:
+    trust_mutual_cooperation: 0.09
+    trust_betrayal_penalty: 0.12
+    trust_conflict_penalty: 0.04
+    frustration_betrayal: 0.15
+    frustration_conflict: 0.09
+    frustration_relief: 0.06
+    stress_conflict: 0.1
+    stress_defection: 0.05
+    stress_relief: 0.08
+    empathy_reciprocity: 0.07
+    empathy_hostility: 0.1
+    empathy_recovery: 0.03
+ipd:
+  payoffs:
+    T: 5
+    R: 3
+    P: 1
+    S: 0
+  stabilization_window: 5
+dataset:
+  target_column: current_action
+  include_next_action: true
+  export_csv: true
+  export_parquet: true
+fuzzy:
+  threshold: 0.5
+  history_weight: 0.18
+  output_resolution: 201
+  output_memberships:
+    low:
+      type: triangular
+      params:
+      - 0.0
+      - 0.0
+      - 0.45
+    medium:
+      type: triangular
+      params:
+      - 0.2
+      - 0.5
+      - 0.8
+    high:
+      type: triangular
+      params:
+      - 0.55
+      - 1.0
+      - 1.0
+  variables:
+    trust:
+      low:
+        type: trapezoidal
+        params:
+        - 0.0
+        - 0.0
+        - 0.2
+        - 0.45
+      medium:
+        type: triangular
+        params:
+        - 0.2
+        - 0.5
+        - 0.8
+      high:
+        type: trapezoidal
+        params:
+        - 0.55
+        - 0.8
+        - 1.0
+        - 1.0
+    stress:
+      low:
+        type: trapezoidal
+        params:
+        - 0.0
+        - 0.0
+        - 0.2
+        - 0.45
+      medium:
+        type: triangular
+        params:
+        - 0.2
+        - 0.5
+        - 0.8
+      high:
+        type: trapezoidal
+        params:
+        - 0.55
+        - 0.8
+        - 1.0
+        - 1.0
+    empathy:
+      low:
+        type: trapezoidal
+        params:
+        - 0.0
+        - 0.0
+        - 0.2
+        - 0.45
+      medium:
+        type: triangular
+        params:
+        - 0.2
+        - 0.5
+        - 0.8
+      high:
+        type: trapezoidal
+        params:
+        - 0.55
+        - 0.8
+        - 1.0
+        - 1.0
+    frustration:
+      low:
+        type: trapezoidal
+        params:
+        - 0.0
+        - 0.0
+        - 0.2
+        - 0.45
+      medium:
+        type: triangular
+        params:
+        - 0.2
+        - 0.5
+        - 0.8
+      high:
+        type: trapezoidal
+        params:
+        - 0.55
+        - 0.8
+        - 1.0
+        - 1.0
+quantum:
+  backend: statevector
+  coupling_strength: 0.35
+  use_entanglement: true
+  use_discrete_entanglement: false
+  local_weight: 1.15
+  partner_weight: 0.55
+  joint_weight: 0.65
+  history_weight: 0.35
+  measurement:
+    exact_statevector: true
+    shots: 1024
+benchmark:
+  classifiers:
+  - logistic_regression
+  - random_forest
+  - gradient_boosting
+  classifier_source_strategy: quantum_fuzzy
+  test_size: 0.2
+  validation_size: 0.2
+  classifier_random_state: 42
+  split_by_episode: true
+  self_play_seed_offset: 1000
+  sensitivity:
+    epsilons:
+    - 0.02
+    - 0.05
+    - 0.1
+    - 0.15
+    samples: 120
+  robustness_seeds:
+  - 42
+  - 99
+  - 202
+  coupling_ablation:
+    enabled: true
+  plots:
+    dpi: 160
+predictive:
+  enabled: true
+  experiment_name: qf_bench_v2
+  episodes: 1000
+  rounds_per_episode: 50
+  self_play_episodes: 120
+  self_play_rounds: 50
+  benchmark_module: src.pipeline.run_benchmark
+dynamic_suite:
+  enabled: true
+  seed_offset: 5000
+  default_episodes: 120
+  default_rounds: 50
+  report_name: dynamic_relational_report.md
+  scenarios:
+    betrayal_recovery:
+      enabled: true
+      episodes: 120
+      rounds: 50
+      betrayal_round: 16
+      recovery_window: 12
+      warmup_rounds: 15
+      phase_labels:
+      - stable_cooperation
+      - betrayal
+      - recovery
+      initial_state_bounds:
+        trust:
+        - 0.7
+        - 0.92
+        stress:
+        - 0.12
+        - 0.32
+        empathy:
+        - 0.55
+        - 0.88
+        frustration:
+        - 0.05
+        - 0.2
+    coupling_sweep:
+      enabled: true
+      episodes: 90
+      rounds: 50
+      coupling_levels:
+        zero: 0.0
+        low: 0.2
+        medium: 0.45
+        high: 0.75
+    emotional_transition:
+      enabled: true
+      episodes: 100
+      rounds: 50
+      hysteresis_rounds: 60
+      emotional_drift_schedule:
+        trust:
+        - 0.88
+        - 0.15
+        frustration:
+        - 0.12
+        - 0.85
+        empathy:
+        - 0.78
+        - 0.28
+        stress:
+        - 0.15
+        - 0.72
+      hysteresis_schedule:
+        trust:
+        - 0.18
+        - 0.9
+        frustration:
+        - 0.82
+        - 0.12
+        empathy:
+        - 0.25
+        - 0.82
+        stress:
+        - 0.7
+        - 0.15
+    relational_shocks:
+      enabled: true
+      episodes: 100
+      rounds: 50
+      recovery_window: 10
+      shocks:
+      - round: 12
+        shock_type: frustration_spike
+        shock_magnitude: 0.28
+        target: both
+      - round: 20
+        shock_type: trust_drop
+        shock_magnitude: 0.22
+        target: both
+      - round: 31
+        shock_type: exogenous_defection
+        shock_magnitude: 1.0
+        duration: 2
+        target: A
+      - round: 38
+        shock_type: internal_noise
+        shock_magnitude: 0.1
+        target: both
+    temporal_separability:
+      enabled: true
+      episodes: 100
+      rounds: 50
+      window_size: 5
+      step_size: 3
+      clustering_method: kmeans
+      n_clusters: 5
+      regime_labels:
+      - cooperative_stable
+      - retaliatory
+      - unstable
+      - persistent_conflict
+      - delayed_recovery
+coupling:
+  default_strength: 0.45
+  levels:
+    zero: 0.0
+    low: 0.2
+    medium: 0.45
+    high: 0.75
+  compare_uncoupled_quantum: true
+transition:
+  default_rounds: 50
+  detect_smoothing_window: 5
+  ambiguous_band:
+  - 0.4
+  - 0.6
+  hysteresis_rounds: 60
+shocks:
+  supported_types:
+  - frustration_spike
+  - trust_drop
+  - exogenous_defection
+  - internal_noise
+  default_recovery_window: 10
+  noise_seed_offset: 250
