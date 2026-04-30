@@ -1,8 +1,0 @@
-shocks:
-  supported_types:
-    - frustration_spike
-    - trust_drop
-    - exogenous_defection
-    - internal_noise
-  default_recovery_window: 10
-  noise_seed_offset: 250
