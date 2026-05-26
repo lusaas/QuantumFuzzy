@@ -41,6 +41,7 @@ def load_experiment_config(config_dir: str | Path = "config") -> dict[str, Any]:
         "coupling.yaml",
         "transition.yaml",
         "shocks.yaml",
+        "extension.yaml",
     ):
         path = config_dir / name
         if path.exists():

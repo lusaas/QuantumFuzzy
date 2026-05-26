@@ -189,3 +189,119 @@ def _common_metadata(inference: FuzzyInferenceResult) -> dict[str, object]:
         "dominant_empathy": inference.dominant_terms["empathy"],
         "dominant_frustration": inference.dominant_terms["frustration"],
     }
+
+
+class FuzzyOnlyDecisionModel:
+    def __init__(
+        self,
+        engine: MamdaniFuzzyInferenceEngine,
+        fuzzy_config: Mapping[str, object],
+    ) -> None:
+        self.engine = engine
+        self.threshold = float(fuzzy_config.get("threshold", 0.5))
+        self.history_weight = float(fuzzy_config.get("history_weight", 0.0))
+
+    def predict_pair(
+        self,
+        states: Mapping[str, object],
+        history: Mapping[str, object],
+        stochastic: bool = False,
+        rng: np.random.Generator | None = None,
+    ) -> dict[str, DecisionOutput]:
+        predictions: dict[str, DecisionOutput] = {}
+        for agent_id, state in states.items():
+            inference = self.engine.infer(state.as_dict())
+            signal = history_signal(history, agent_id) if self.history_weight > 0.0 else 0.0
+            logit = 4.0 * (inference.final_score - self.threshold) + self.history_weight * signal
+            probability = float(np.clip(sigmoid(logit), 0.0, 1.0))
+            action = decide_action(probability, threshold=self.threshold, stochastic=stochastic, rng=rng)
+            predictions[agent_id] = DecisionOutput(
+                cooperation_probability=probability,
+                action=action,
+                metadata=_common_metadata(inference),
+            )
+        return predictions
+
+
+class QuantumMaxDecisionModel:
+    def __init__(
+        self,
+        engine: MamdaniFuzzyInferenceEngine,
+        fuzzy_config: Mapping[str, object],
+        quantum_config: Mapping[str, object],
+    ) -> None:
+        self.engine = engine
+        self.threshold = float(fuzzy_config.get("threshold", 0.5))
+        self.quantum_config = quantum_config
+        self.encoder = QuantumFuzzyEncoder(quantum_config)
+
+    def predict_pair(
+        self,
+        states: Mapping[str, object],
+        history: Mapping[str, object],
+        stochastic: bool = False,
+        rng: np.random.Generator | None = None,
+    ) -> tuple[dict[str, DecisionOutput], QuantumEncodingResult]:
+        fuzzy_results = {
+            agent_id: self.engine.infer(state.as_dict()) for agent_id, state in states.items()
+        }
+        encoding_result = self.encoder.encode_pair(
+            agent_a=self._to_quantum_agent_encoding(fuzzy_results["A"]),
+            agent_b=self._to_quantum_agent_encoding(fuzzy_results["B"]),
+        )
+        measurements = encoding_result.measurements
+        local = measurements.local_active_probabilities
+        joint = measurements.joint_probabilities
+
+        predictions: dict[str, DecisionOutput] = {}
+        for agent_id in ("A", "B"):
+            inference = fuzzy_results[agent_id]
+            if agent_id == "A":
+                own_coop = local["a_cooperation_active"]
+                own_conflict = local["a_conflict_active"]
+                partner_coop = local["b_cooperation_active"]
+                partner_conflict = local["b_conflict_active"]
+            else:
+                own_coop = local["b_cooperation_active"]
+                own_conflict = local["b_conflict_active"]
+                partner_coop = local["a_cooperation_active"]
+                partner_conflict = local["a_conflict_active"]
+
+            raw_score = (
+                float(self.quantum_config["local_weight"]) * (own_coop - own_conflict)
+                + float(self.quantum_config["partner_weight"]) * (partner_coop - partner_conflict)
+                + float(self.quantum_config["joint_weight"]) * (joint["joint_cooperation"] - joint["joint_conflict"])
+                + 0.70 * (inference.final_score - 0.5)
+                + float(self.quantum_config["history_weight"]) * history_signal(history, agent_id)
+            )
+            probability = float(np.clip(sigmoid(raw_score), 0.0, 1.0))
+            action = decide_action(probability, threshold=self.threshold, stochastic=stochastic, rng=rng)
+            metadata = _common_metadata(inference)
+            metadata.update(
+                {
+                    "quantum_local_cooperation": own_coop,
+                    "quantum_local_conflict": own_conflict,
+                    "quantum_partner_cooperation": partner_coop,
+                    "quantum_partner_conflict": partner_conflict,
+                    "quantum_joint_cooperation": joint["joint_cooperation"],
+                    "quantum_joint_conflict": joint["joint_conflict"],
+                }
+            )
+            predictions[agent_id] = DecisionOutput(
+                cooperation_probability=probability,
+                action=action,
+                metadata=metadata,
+            )
+        return predictions, encoding_result
+
+    def _to_quantum_agent_encoding(self, inference: FuzzyInferenceResult) -> QuantumAgentEncoding:
+        cooperation_tendency = float(
+            np.clip(0.65 * inference.cooperation_score + 0.35 * inference.final_score, 0.0, 1.0)
+        )
+        conflict_tendency = float(
+            np.clip(0.65 * inference.conflict_score + 0.35 * (1.0 - inference.final_score), 0.0, 1.0)
+        )
+        return QuantumAgentEncoding(
+            cooperation_tendency=cooperation_tendency,
+            conflict_tendency=conflict_tendency,
+        )

@@ -10,6 +10,8 @@ from src.game.state_update import EmotionState, perturb_emotion_state, sample_in
 from src.models.baseline import (
     ClassicalFuzzyDecisionModel,
     QuantumFuzzyDecisionModel,
+    FuzzyOnlyDecisionModel,
+    QuantumMaxDecisionModel,
     decide_action,
 )
 from src.models.classifier import ClassifierPolicy
@@ -368,6 +370,104 @@ def _serialize_quantum_outputs(prefix: str, predictions: Mapping[str, object], e
         }
     )
     return payload
+
+
+def _source_predictions(
+    source_strategy: str,
+    classical_predictions,
+    quantum_predictions,
+    quantum_uncoupled_predictions,
+):
+    strategy_map = {
+        "classical_fuzzy": classical_predictions,
+        "quantum_fuzzy": quantum_predictions,
+        "quantum_fuzzy_uncoupled": quantum_uncoupled_predictions,
+    }
+    return strategy_map[source_strategy]
+
+
+def simulate_payoff_sweep(
+    strategy_name: str,
+    policy,
+    config: Mapping[str, object],
+    game: IteratedPrisonersDilemma,
+    seed: int,
+    payoff_matrix_name: str = "standard",
+) -> pd.DataFrame:
+    extension_config = config.get("extension", config)
+    sim_section = extension_config.get("simulation", {})
+    update_config = sim_section.get("emotion_update", {})
+    rng = np.random.default_rng(seed)
+
+    records: list[dict[str, object]] = []
+    episodes = int(sim_section.get("self_play_episodes", 80))
+    rounds = int(sim_section.get("self_play_rounds", 50))
+    state_bounds = sim_section.get("initial_state_bounds", {
+        "trust": [0.25, 0.85],
+        "stress": [0.15, 0.75],
+        "empathy": [0.25, 0.85],
+        "frustration": [0.10, 0.65],
+    })
+
+    for episode_id in range(episodes):
+        states = {
+            "A": sample_initial_emotion_state(state_bounds, rng),
+            "B": sample_initial_emotion_state(state_bounds, rng),
+        }
+        history = EpisodeHistory()
+        for round_id in range(rounds):
+            snapshot = history.snapshot()
+            predictions, encoding_result = _predict_with_policy_extended(
+                policy, states, snapshot, stochastic=True, rng=rng
+            )
+            action_a = predictions["A"].action
+            action_b = predictions["B"].action
+            payoff_a, payoff_b = game.play_round(action_a, action_b)
+
+            game.update_history(history, action_a, action_b, payoff_a, payoff_b)
+            records.append(
+                {
+                    "strategy": strategy_name,
+                    "payoff_matrix": payoff_matrix_name,
+                    "episode_id": episode_id,
+                    "round_id": round_id,
+                    "action_a": action_a,
+                    "action_b": action_b,
+                    "probability_a": predictions["A"].cooperation_probability,
+                    "probability_b": predictions["B"].cooperation_probability,
+                    "payoff_a": payoff_a,
+                    "payoff_b": payoff_b,
+                    "strategy_change_a": history.strategy_change_count["A"],
+                    "strategy_change_b": history.strategy_change_count["B"],
+                    "state_a_trust": states["A"].trust,
+                    "state_a_stress": states["A"].stress,
+                    "state_a_empathy": states["A"].empathy,
+                    "state_a_frustration": states["A"].frustration,
+                    "state_b_trust": states["B"].trust,
+                    "state_b_stress": states["B"].stress,
+                    "state_b_empathy": states["B"].empathy,
+                    "state_b_frustration": states["B"].frustration,
+                }
+            )
+
+            states["A"] = update_emotion_state(states["A"], action_a, action_b, update_config)
+            states["B"] = update_emotion_state(states["B"], action_b, action_a, update_config)
+    return pd.DataFrame(records)
+
+
+def _predict_with_policy_extended(policy, states, history, stochastic: bool, rng):
+    from src.models.classifier import ClassifierPolicy
+    if isinstance(policy, ClassicalFuzzyDecisionModel):
+        return policy.predict_pair(states, history, stochastic=stochastic, rng=rng), None
+    if isinstance(policy, QuantumFuzzyDecisionModel):
+        return policy.predict_pair(states, history, stochastic=stochastic, rng=rng)
+    if isinstance(policy, FuzzyOnlyDecisionModel):
+        return policy.predict_pair(states, history, stochastic=stochastic, rng=rng), None
+    if isinstance(policy, QuantumMaxDecisionModel):
+        return policy.predict_pair(states, history, stochastic=stochastic, rng=rng)
+    if isinstance(policy, ClassifierPolicy):
+        return policy.predict_pair(states, history, stochastic=stochastic, rng=rng)
+    raise TypeError(f"Unsupported policy type: {type(policy)!r}")
 
 
 def _source_predictions(
